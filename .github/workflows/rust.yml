@@ -57,6 +57,7 @@ jobs:
           POSTGRES_DB: notegate
         ports: [5432:5432]
         options: >-
+          ${{ inputs.core == 'notehub-core' && inputs.task == 'build' && '--tmpfs /var/lib/postgresql/data:rw,size=1536m' || '' }}
           --health-cmd "pg_isready -U notegate -d notegate"
           --health-interval 5s --health-timeout 3s --health-retries 10
     env:

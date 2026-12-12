@@ -882,9 +882,21 @@ jobs:
         shell: private_run.sh {0}
         run: pnpm --dir "${{ hashFiles('source/frontend/pnpm-workspace.yaml') != '' && 'frontend' || '.' }}" install --frozen-lockfile
 
+      - name: Install Chromium system dependencies
+        shell: private_run.sh {0}
+        run: |
+          # Playwright retries browser downloads, but only runs apt once.
+          deps=(pnpm --dir "${{ hashFiles('source/frontend/pnpm-workspace.yaml') != '' && 'frontend' || '.' }}" --filter web exec playwright install-deps chromium)
+          "${deps[@]}" || {
+            status=$?
+            if (( status != 1 )); then exit "$status"; fi
+            sleep 5
+            "${deps[@]}"
+          }
+
       - name: Install Chromium
         shell: private_run.sh {0}
-        run: pnpm --dir "${{ hashFiles('source/frontend/pnpm-workspace.yaml') != '' && 'frontend' || '.' }}" --filter web exec playwright install --with-deps chromium
+        run: pnpm --dir "${{ hashFiles('source/frontend/pnpm-workspace.yaml') != '' && 'frontend' || '.' }}" --filter web exec playwright install chromium
 
       - name: Start frontend without API or external services
         shell: private_run.sh {0}

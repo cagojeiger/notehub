@@ -795,13 +795,13 @@ jobs:
     permissions:
       contents: read
       actions: read
-    name: Browser UI (${{ matrix.shard }}/3)
+    name: Browser UI (${{ matrix.shard }}/5)
     needs: [gate]
     if: ${{ !cancelled() && needs.gate.result == 'success' && needs.gate.outputs.browser == 'true' }}
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4, 5]
     runs-on: ubuntu-26.04
     defaults:
       run:
@@ -906,7 +906,7 @@ jobs:
         id: browser_tests
         env:
           PLAYWRIGHT_JSON_OUTPUT_FILE: ${{ runner.temp }}/browser-ui-test-results.json
-          BROWSER_UI_SHARD: ${{ matrix.shard }}/3
+          BROWSER_UI_SHARD: ${{ matrix.shard }}/5
         shell: private_run.sh {0}
         run: pnpm --dir "${{ hashFiles('source/frontend/pnpm-workspace.yaml') != '' && 'frontend' || '.' }}" --filter web test:e2e --project=desktop-chromium --shard="$BROWSER_UI_SHARD" --reporter=dot,json
 

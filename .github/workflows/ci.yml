@@ -38,6 +38,7 @@ jobs:
       rust: ${{ steps.request.outputs.rust }}
       web: ${{ steps.request.outputs.web }}
       browser: ${{ steps.request.outputs.browser }}
+      playwright_version: ${{ steps.request.outputs.playwright_version }}
       postgres: ${{ steps.request.outputs.postgres }}
       image: ${{ steps.request.outputs.image }}
       impact_scope: ${{ steps.request.outputs.impact_scope }}
@@ -803,6 +804,7 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4, 5]
     runs-on: ubuntu-26.04
+    container: mcr.microsoft.com/playwright:v${{ needs.gate.outputs.playwright_version }}-resolute
     defaults:
       run:
         working-directory: source
@@ -881,22 +883,6 @@ jobs:
       - name: Install dependencies
         shell: private_run.sh {0}
         run: pnpm --dir "${{ hashFiles('source/frontend/pnpm-workspace.yaml') != '' && 'frontend' || '.' }}" install --frozen-lockfile
-
-      - name: Install Chromium system dependencies
-        shell: private_run.sh {0}
-        run: |
-          # Playwright retries browser downloads, but only runs apt once.
-          deps=(pnpm --dir "${{ hashFiles('source/frontend/pnpm-workspace.yaml') != '' && 'frontend' || '.' }}" --filter web exec playwright install-deps chromium)
-          "${deps[@]}" || {
-            status=$?
-            if (( status != 1 )); then exit "$status"; fi
-            sleep 5
-            "${deps[@]}"
-          }
-
-      - name: Install Chromium
-        shell: private_run.sh {0}
-        run: pnpm --dir "${{ hashFiles('source/frontend/pnpm-workspace.yaml') != '' && 'frontend' || '.' }}" --filter web exec playwright install chromium
 
       - name: Start frontend without API or external services
         shell: private_run.sh {0}

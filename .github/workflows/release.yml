@@ -396,7 +396,7 @@ jobs:
           - target: x86_64-apple-darwin
             runner: macos-15-intel
           - target: aarch64-apple-darwin
-            runner: macos-15
+            runner: macos-15-intel
     steps:
       - name: Create short-lived core read token
         id: core-token
@@ -452,6 +452,7 @@ jobs:
           path: source
 
       - name: Add Rust target
+        working-directory: source
         env:
           TARGET: ${{ matrix.target }}
         shell: private_run.sh {0}
@@ -461,10 +462,11 @@ jobs:
         working-directory: source
         env:
           TARGET: ${{ matrix.target }}
+          VERSION: ${{ needs.version.outputs.version }}
         shell: private_run.sh {0}
-        run: cargo build --manifest-path "${{ hashFiles('source/backend/Cargo.toml') != '' && 'backend/Cargo.toml' || 'Cargo.toml' }}" --locked --release -p notehub-cli --target "$TARGET"
+        run: cargo build --manifest-path "${{ hashFiles('source/backend/Cargo.toml') != '' && 'backend/Cargo.toml' || 'Cargo.toml' }}" --locked --release -p "notehub-cli@$VERSION" --target "$TARGET"
 
-      - name: Smoke test and package NoteHub CLI
+      - name: Verify and package NoteHub CLI
         working-directory: source
         shell: private_run.sh {0}
         env:

@@ -269,7 +269,7 @@ jobs:
         env:
           NOTEGATE_DAST_BROWSER_SESSION_A: ${{ steps.identity.outputs.session_A }}
         shell: private_run.sh {0}
-        run: pnpm --dir "${{ hashFiles('source/frontend/pnpm-workspace.yaml') != '' && 'frontend' || '.' }}" --filter web exec playwright test --config playwright.security.config.ts
+        run: python3 -B "$GITHUB_WORKSPACE/.control/.github/scripts/ci_playwright.py" security
 
       - name: Run bounded authenticated ZAP active scan
         if: ${{ steps.worker.outcome == 'success' && (!cancelled() && steps.app.outcome == 'success' && steps.api.outcome != 'skipped') }}

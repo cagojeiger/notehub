@@ -38,7 +38,7 @@ jobs:
       rust: ${{ steps.request.outputs.rust }}
       web: ${{ steps.request.outputs.web }}
       browser: ${{ steps.request.outputs.browser }}
-      playwright_version: ${{ steps.request.outputs.playwright_version }}
+      playwright_image: ${{ steps.request.outputs.playwright_image }}
       postgres: ${{ steps.request.outputs.postgres }}
       image: ${{ steps.request.outputs.image }}
       impact_scope: ${{ steps.request.outputs.impact_scope }}
@@ -804,7 +804,7 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4, 5]
     runs-on: ubuntu-26.04
-    container: mcr.microsoft.com/playwright:v${{ needs.gate.outputs.playwright_version }}-resolute
+    container: ${{ needs.gate.outputs.playwright_image }}
     defaults:
       run:
         working-directory: source

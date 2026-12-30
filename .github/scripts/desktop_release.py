@@ -53,6 +53,21 @@ def feed(previous, version, url, length, signature):
     return ET.tostring(rss, encoding="utf-8", xml_declaration=True)
 
 
+def complete_draft(tag, files, assets):
+    existing = {a["name"] for a in assets}
+    if existing - {path.name for path in files}:
+        raise ValueError("Unexpected draft assets")
+    for path in files:
+        if path.name not in existing:
+            gh("release", "upload", tag, str(path), "-R", REPO)
+        else:
+            data = subprocess.check_output(["gh", "release", "download", tag, "-R", REPO,
+                                            "--pattern", path.name, "--output", "-"])
+            if data != path.read_bytes():
+                raise ValueError("Draft artifact mismatch")
+    gh("release", "edit", tag, "-R", REPO, "--draft=false", "--prerelease", "--latest=false")
+
+
 def publish(version, folder):
     if not re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", version):
         raise ValueError("Invalid version")
@@ -66,11 +81,17 @@ def publish(version, folder):
     previous = base64.b64decode(gh("api", f"{api}/git/blobs/{old}", "--jq", ".content")) if old else None
     url = f"https://github.com/{REPO}/releases/download/{tag}/{archive.name}"
     xml = feed(previous, version, url, archive.stat().st_size, signature)
-    if subprocess.run(["gh", "release", "view", tag, "-R", REPO], stdout=subprocess.DEVNULL).returncode != 0:
-        gh("release", "create", tag, str(dmg), str(archive), "-R", REPO, "--prerelease", "--latest=false",
+    try:
+        release = json.loads(gh("release", "view", tag, "-R", REPO, "--json", "isDraft,isPrerelease,assets"))
+    except subprocess.CalledProcessError:
+        gh("release", "create", tag, "-R", REPO, "--draft", "--prerelease", "--latest=false",
            "--title", f"NoteHub Desktop {version} (macOS arm64 beta)",
            "--notes", "Apple Silicon, macOS 13 이상. Sparkle 서명 사용. Apple Developer ID 서명과 공증이 없는 베타입니다.")
-    # 중단 후 재시도 시에도 기존 파일을 덮어쓰지 않고 실제 공개된 바이트를 확인한다.
+        release = {"isDraft": True, "isPrerelease": True, "assets": []}
+    if not release["isPrerelease"]:
+        raise ValueError("Expected a pre-release")
+    if release["isDraft"]:
+        complete_draft(tag, (archive, dmg), release["assets"])
     for asset in (archive, dmg):
         downloaded = subprocess.check_output(["curl", "--retry", "4", "--retry-all-errors", "-fsSL",
                                               f"https://github.com/{REPO}/releases/download/{tag}/{asset.name}"])

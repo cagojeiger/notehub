@@ -12,6 +12,6 @@ Apple Silicon · macOS 13 이상
 
 ## 서버와 독립 CLI
 
-[서버 v0.4.50 릴리스 노트 및 독립 CLI 다운로드](https://github.com/cagojeiger/notehub/releases/tag/v0.4.50)
+[서버 v0.4.51 릴리스 노트 및 독립 CLI 다운로드](https://github.com/cagojeiger/notehub/releases/tag/v0.4.51)
 
 Mac 앱에는 전용 CLI가 포함되어 있어 독립 CLI를 따로 설치할 필요가 없습니다.

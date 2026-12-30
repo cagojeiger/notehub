@@ -3,6 +3,14 @@
   <channel>
     <title>NoteHub Desktop Beta</title>
     <item>
+      <title>0.1.3</title>
+      <sparkle:version>0.1.3</sparkle:version>
+      <sparkle:shortVersionString>0.1.3</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+      <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+      <enclosure url="https://github.com/cagojeiger/notehub/releases/download/desktop-v0.1.3/NoteHub-0.1.3.zip" length="1661177" type="application/octet-stream" sparkle:edSignature="qStJGnN1VoJgL5mjy7Uo2xwJ8J1JrHaJc6UyfrIpm34w8LzDjTkjby+/FovVdYKKeCVnnBwE5wIFsmiZVcSnAQ==" />
+    </item>
+    <item>
       <title>0.1.2</title>
       <sparkle:version>0.1.2</sparkle:version>
       <sparkle:shortVersionString>0.1.2</sparkle:shortVersionString>

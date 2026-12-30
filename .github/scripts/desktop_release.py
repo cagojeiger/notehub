@@ -11,6 +11,7 @@ import xml.etree.ElementTree as ET
 
 REPO = "cagojeiger/notehub"
 BRANCH = "desktop-updates"
+VERSION = re.compile(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}")
 PUBLIC_KEY = "nVJhy88CTgGqtXwwaFOs+RoSHCLOMl4ac8VQwN/jnI0="
 NS = "http://www.andymatuschak.org/xml-namespaces/sparkle"
 KEY = "{" + NS + "}"
@@ -22,6 +23,8 @@ def gh(*args, data=None):
 
 
 def download(run_id, version, folder):
+    if not re.fullmatch(r"[1-9][0-9]*", run_id) or not VERSION.fullmatch(version):
+        raise ValueError("Invalid run ID or version")
     core = "cagojeiger/notehub-core"
     path = f"repos/{core}/actions/runs/{run_id}"
     run = json.loads(gh("api", path))
@@ -91,7 +94,7 @@ def complete_draft(tag, files, assets):
 
 
 def publish(version, folder):
-    if not re.fullmatch(r"(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}", version):
+    if not VERSION.fullmatch(version):
         raise ValueError("Invalid version")
     tag = "desktop-v" + version
     archive, dmg = (folder / f"NoteHub-{version}.{suffix}" for suffix in ("zip", "dmg"))

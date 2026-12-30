@@ -1,7 +1,11 @@
 """베타 업데이트 목록의 이전 버전 유지와 재게시 검증."""
+import json
+from pathlib import Path
 import unittest
+from unittest.mock import patch
 from xml.etree import ElementTree as ET
-from desktop_release import feed, KEY
+
+from desktop_release import KEY, complete_draft, download, feed
 
 
 class DesktopReleaseTests(unittest.TestCase):
@@ -25,9 +29,6 @@ class DesktopReleaseTests(unittest.TestCase):
             feed(first, "0.1.0", "first", 1, "b")
 
     def test_resume_draft_uploads_only_missing_asset(self):
-        from unittest.mock import patch
-        from pathlib import Path
-        from desktop_release import complete_draft
         archive = Path(__file__)
         dmg = Path("missing.dmg")
         with patch("desktop_release.gh") as gh, patch("subprocess.check_output", return_value=archive.read_bytes()):
@@ -41,11 +42,14 @@ class DesktopReleaseTests(unittest.TestCase):
 
 
 class CoreBuildTests(unittest.TestCase):
-    def test_download_requires_exact_successful_build_while_core_waits(self):
-        from unittest.mock import patch
-        import json
-        from desktop_release import download
+    def test_invalid_request_stops_before_lookup(self):
+        with patch("desktop_release.gh") as gh:
+            for run_id, version in [("42?", "0.1.3"), ("0", "0.1.3"), ("42", "0.01.3")]:
+                with self.assertRaises(ValueError):
+                    download(run_id, version, "desktop")
+            gh.assert_not_called()
 
+    def test_download_requires_exact_successful_build_while_core_waits(self):
         sha = "a" * 40
         run = dict(path=".github/workflows/desktop-release.yml", event="workflow_run",
                    head_branch="main", head_repository={"id": 1253185495}, status="in_progress")

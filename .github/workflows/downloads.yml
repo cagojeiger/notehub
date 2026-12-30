@@ -1,0 +1,46 @@
+name: "[docs][release-end·main·manual][gh-linux] 다운로드 안내 갱신"
+
+on:
+  workflow_run:
+    workflows:
+      - '\[release\]\[core-request\]\[gh-multi\] Build & Publish'
+      - '\[desktop\]\[core-request\]\[gh-linux\] Publish beta'
+    branches: [main]
+    types: [completed]
+  push:
+    branches: [main]
+    paths: [README.md, .github/scripts/downloads.py, .github/workflows/downloads.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: download-guide
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: >-
+      github.repository_id == '1437742487' && github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: desktop-updates
+          path: feed
+      - name: 게시된 버전과 설치 파일을 확인하고 안내 갱신
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 -I .github/scripts/downloads.py feed
+          cd feed
+          git add -- desktop.svg server.svg downloads.md
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'docs: 최신 다운로드 안내 갱신'
+          git push origin HEAD:desktop-updates

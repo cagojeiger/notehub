@@ -1,13 +1,19 @@
 # NoteHub
 
-NoteHub is a workspace for organizing, editing, and searching notes and documents.
+노트와 문서를 한곳에서 정리하고 편집하고 검색하는 워크스페이스입니다.
 
-## Documentation
+[![macOS 데스크톱 베타 버전](https://raw.githubusercontent.com/cagojeiger/notehub/desktop-updates/desktop.svg)](https://github.com/cagojeiger/notehub/blob/desktop-updates/downloads.md)
+[![서버 최신 정식 버전](https://raw.githubusercontent.com/cagojeiger/notehub/desktop-updates/server.svg)](https://github.com/cagojeiger/notehub/releases/latest)
 
-- [NoteHub Markdown Guide](docs/guides/document-authoring.md)
+**[Mac용 NoteHub 다운로드](https://github.com/cagojeiger/notehub/blob/desktop-updates/downloads.md)** · [웹에서 열기](https://note.project-jelly.io/) · [모든 릴리스](https://github.com/cagojeiger/notehub/releases)
 
-## Services
+Mac 앱은 Apple Silicon과 macOS 13 이상에서 사용할 수 있는 베타입니다. 설치 후에는 앱이 업데이트를 자동으로 확인합니다.
 
-Each service keeps its release version in a `VERSION` file inside its own directory.
+## 문서와 도구
 
-- [Renderer](services/renderer/) renders D2 source to SVG over HTTP.
+- [마크다운 작성 가이드](docs/guides/document-authoring.md)
+- [서버 릴리스 노트와 독립 CLI 다운로드](https://github.com/cagojeiger/notehub/releases/latest)
+
+## 서비스
+
+- [Renderer](services/renderer/)는 D2 소스를 HTTP로 받아 SVG로 변환합니다. 서비스 버전은 각 디렉터리의 `VERSION` 파일에서 관리합니다.

@@ -1,0 +1,64 @@
+name: "[desktop][core-request][gh-linux] Publish beta"
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Core의 데스크톱 빌드 실행 ID'
+        required: true
+        type: string
+      version:
+        description: '데스크톱 버전'
+        required: true
+        type: string
+
+concurrency:
+  group: desktop-beta
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    if: github.repository_id == '1437742487' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: core-read
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ inputs.version }}
+      RUN_ID: ${{ inputs.run_id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Core 빌드 및 태그 읽기 권한 발급
+        id: core
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        with:
+          client-id: ${{ vars.CORE_READ_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CORE_READ_APP_PRIVATE_KEY }}
+          owner: cagojeiger
+          repositories: notehub-core
+          permission-contents: read
+          permission-actions: read
+      - name: 완료된 main 빌드와 데스크톱 태그 대조
+        env:
+          GH_TOKEN: ${{ steps.core.outputs.token }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ && "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
+          core=cagojeiger/notehub-core
+          for _ in {1..24}; do
+            run=$(gh api "repos/$core/actions/runs/$RUN_ID")
+            jq -e '.path == ".github/workflows/desktop-release.yml" and .event == "workflow_dispatch"
+              and .head_branch == "main" and .head_repository.id == 1253185495' <<< "$run" >/dev/null
+            if [[ $(jq -r .status <<< "$run") == completed ]]; then break; fi
+            sleep 5
+          done
+          jq -e '.conclusion == "success"' <<< "$run" >/dev/null
+          test "$(jq -r .head_sha <<< "$run")" = "$(gh api "repos/$core/git/ref/tags/desktop-v$VERSION" --jq .object.sha)"
+          gh run download "$RUN_ID" -R "$core" -n "desktop-beta-$VERSION" -D "$RUNNER_TEMP/desktop"
+      - name: 서명 검증 후 베타와 업데이트 피드 게시
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/desktop_release.py

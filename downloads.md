@@ -1,6 +1,6 @@
 # Mac용 NoteHub
 
-**[NoteHub 0.1.2 베타 다운로드 (.dmg)](https://github.com/cagojeiger/notehub/releases/download/desktop-v0.1.2/NoteHub-0.1.2.dmg)** · [릴리스 노트](https://github.com/cagojeiger/notehub/releases/tag/desktop-v0.1.2)
+**[NoteHub 0.1.3 베타 다운로드 (.dmg)](https://github.com/cagojeiger/notehub/releases/download/desktop-v0.1.3/NoteHub-0.1.3.dmg)** · [릴리스 노트](https://github.com/cagojeiger/notehub/releases/tag/desktop-v0.1.3)
 
 Apple Silicon · macOS 13 이상
 

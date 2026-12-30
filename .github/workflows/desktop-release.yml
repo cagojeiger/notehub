@@ -47,18 +47,8 @@ jobs:
           GH_TOKEN: ${{ steps.core.outputs.token }}
         run: |
           [[ "$RUN_ID" =~ ^[0-9]+$ && "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
-          core=cagojeiger/notehub-core
-          for _ in {1..24}; do
-            run=$(gh api "repos/$core/actions/runs/$RUN_ID")
-            jq -e '.path == ".github/workflows/desktop-release.yml" and .event == "workflow_dispatch"
-              and .head_branch == "main" and .head_repository.id == 1253185495' <<< "$run" >/dev/null
-            if [[ $(jq -r .status <<< "$run") == completed ]]; then break; fi
-            sleep 5
-          done
-          jq -e '.conclusion == "success"' <<< "$run" >/dev/null
-          test "$(jq -r .head_sha <<< "$run")" = "$(gh api "repos/$core/git/ref/tags/desktop-v$VERSION" --jq .object.sha)"
-          gh run download "$RUN_ID" -R "$core" -n "desktop-beta-$VERSION" -D "$RUNNER_TEMP/desktop"
+          python3 -B .github/scripts/desktop_release.py download
       - name: 서명 검증 후 베타와 업데이트 피드 게시
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 .github/scripts/desktop_release.py
+        run: python3 -B .github/scripts/desktop_release.py publish

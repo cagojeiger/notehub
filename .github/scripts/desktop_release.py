@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
@@ -18,6 +19,24 @@ ET.register_namespace("sparkle", NS)
 
 def gh(*args, data=None):
     return subprocess.check_output(["gh", *args], input=data, text=True).strip()
+
+
+def download(run_id, version, folder):
+    core = "cagojeiger/notehub-core"
+    path = f"repos/{core}/actions/runs/{run_id}"
+    run = json.loads(gh("api", path))
+    if (run["path"] != ".github/workflows/desktop-release.yml" or run["head_branch"] != "main"
+            or run["head_repository"]["id"] != 1253185495
+            or run["event"] not in ("workflow_dispatch", "workflow_run")
+            or run["status"] != "in_progress"):
+        raise ValueError("Unexpected Core release run")
+    source = gh("api", f"repos/{core}/git/ref/tags/desktop-v{version}", "--jq", ".object.sha")
+    # Core는 게시 결과를 기다린다. 서명과 업로드까지 끝난 빌드 작업만 확인한다.
+    jobs = json.loads(gh("api", f"{path}/jobs?filter=latest"))["jobs"]
+    builds = [job for job in jobs if job["name"] == f"Build desktop {version} {source}"]
+    if len(builds) != 1 or builds[0]["status"] != "completed" or builds[0]["conclusion"] != "success":
+        raise ValueError("Missing successful tagged Core build")
+    gh("run", "download", run_id, "-R", core, "-n", f"desktop-beta-{version}", "-D", str(folder))
 
 
 def verify(path, pub=PUBLIC_KEY):
@@ -36,7 +55,10 @@ def feed(previous, version, url, length, signature):
     rss = ET.fromstring(previous or '<rss version="2.0"><channel><title>NoteHub Desktop Beta</title></channel></rss>')
     channel = rss.find("channel")
     for item in channel.findall("item"):
-        if item.findtext(KEY + "version") == version:
+        existing = item.findtext(KEY + "version")
+        if tuple(map(int, existing.split("."))) > tuple(map(int, version.split("."))):
+            raise ValueError("Newer desktop version already published")
+        if existing == version:
             enclosure = item.find("enclosure")
             if enclosure.get(KEY + "edSignature") == signature and enclosure.get("url") == url:
                 return None
@@ -106,4 +128,10 @@ def publish(version, folder):
 
 
 if __name__ == "__main__":
-    publish(os.environ["VERSION"], Path(os.environ["RUNNER_TEMP"], "desktop"))
+    folder = Path(os.environ["RUNNER_TEMP"], "desktop")
+    if sys.argv[1:] == ["download"]:
+        download(os.environ["RUN_ID"], os.environ["VERSION"], folder)
+    elif sys.argv[1:] == ["publish"]:
+        publish(os.environ["VERSION"], folder)
+    else:
+        sys.exit("Expected download or publish")

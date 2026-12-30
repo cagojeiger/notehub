@@ -12,6 +12,12 @@ class DesktopReleaseTests(unittest.TestCase):
         self.assertEqual([i.findtext(KEY + "version") for i in items], ["0.1.1", "0.1.0"])
         self.assertEqual(items[0].find("enclosure").get(KEY + "edSignature"), "b")
 
+    def test_delayed_release_cannot_prepend_an_older_update(self):
+        first = feed(None, "0.1.9", "first", 1, "a")
+        current = feed(first, "0.1.10", "current", 2, "b")
+        with self.assertRaisesRegex(ValueError, "Newer desktop"):
+            feed(current, "0.1.8", "late", 3, "c")
+
     def test_retry_does_not_replace_assets(self):
         first = feed(None, "0.1.0", "first", 1, "a")
         self.assertIsNone(feed(first, "0.1.0", "first", 1, "a"))
@@ -32,3 +38,26 @@ class DesktopReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 complete_draft("desktop-v0.1.0", (archive, dmg), [{"name": archive.name}])
             gh.assert_not_called()
+
+
+class CoreBuildTests(unittest.TestCase):
+    def test_download_requires_exact_successful_build_while_core_waits(self):
+        from unittest.mock import patch
+        import json
+        from desktop_release import download
+
+        sha = "a" * 40
+        run = dict(path=".github/workflows/desktop-release.yml", event="workflow_run",
+                   head_branch="main", head_repository={"id": 1253185495}, status="in_progress")
+        build = dict(name=f"Build desktop 0.1.3 {sha}", status="completed", conclusion="success")
+        for source, changes in [(sha, {}), ("b" * 40, {}), (sha, dict(conclusion="failure")),
+                                (sha, dict(status="in_progress")), (sha, dict(name="other"))]:
+            replies = [json.dumps(run), source, json.dumps({"jobs": [{**build, **changes}]}), ""]
+            with self.subTest(source=source, changes=changes), patch("desktop_release.gh", side_effect=replies) as gh:
+                if source == sha and not changes:
+                    download("42", "0.1.3", "desktop")
+                    self.assertEqual(gh.call_args.args[:3], ("run", "download", "42"))
+                else:
+                    with self.assertRaises(ValueError):
+                        download("42", "0.1.3", "desktop")
+                    self.assertEqual(gh.call_count, 3)

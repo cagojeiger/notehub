@@ -6,7 +6,7 @@ from downloads import render
 class DownloadTests(unittest.TestCase):
     def setUp(self):
         self.server = dict(tag_name="v0.4.49", draft=False, prerelease=False,
-                           assets=[dict(name="notehub-cli-installer.sh", state="uploaded", size=10)])
+                           assets=[])
         self.app = dict(tag_name="desktop-v0.1.10", draft=False, prerelease=True,
                         assets=[dict(name="NoteHub-0.1.10." + ext, state="uploaded", size=10)
                                 for ext in ("dmg", "zip")])
@@ -28,7 +28,7 @@ class DownloadTests(unittest.TestCase):
         self.assertIn("/tag/v0.4.50", second["downloads.md"])
 
     def test_partial_release(self):
-        for asset in self.app["assets"] + self.server["assets"]:
+        for asset in self.app["assets"]:
             with self.subTest(asset=asset["name"]):
                 asset["size"] = 0
                 with self.assertRaises(ValueError):

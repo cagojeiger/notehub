@@ -39,9 +39,6 @@ def render(feed, lookup=release):
     if server["draft"] or server["prerelease"] or not re.fullmatch("v" + VERSION, tag):
         raise ValueError("서버 정식 릴리스를 확인할 수 없습니다.")
 
-    if "notehub-cli-installer.sh" not in uploaded(server):
-        raise ValueError("독립 CLI 설치 파일을 확인할 수 없습니다.")
-
     versions = ET.fromstring(feed).findall("channel/item/{http://www.andymatuschak.org/xml-namespaces/sparkle}version")
     numbers = [v.text for v in versions if re.fullmatch(VERSION, v.text or "")]
     version = max(numbers, key=lambda v: tuple(map(int, v.split("."))))
@@ -64,11 +61,11 @@ Apple Silicon · macOS 13 이상
 
 이 베타는 Apple Developer ID 서명과 공증을 받지 않아 처음 실행할 때 macOS 경고가 표시될 수 있습니다. [Apple의 앱 열기 안내](https://support.apple.com/ko-kr/102445)를 확인하세요. ZIP 파일은 Sparkle 자동 업데이트용입니다.
 
-## 서버와 독립 CLI
+## 서버
 
-[서버 {tag} 릴리스 노트 및 독립 CLI 다운로드]({RELEASES}/tag/{tag})
+[서버 {tag} 릴리스 노트]({RELEASES}/tag/{tag})
 
-Mac 앱에는 전용 CLI가 포함되어 있어 독립 CLI를 따로 설치할 필요가 없습니다.
+Mac 앱을 실행하면 터미널에서도 `notehub` 명령을 사용할 수 있습니다.
 """
     return {"desktop.svg": badge("Desktop beta", version, "#6441bd"),
             "server.svg": badge("Server", tag[1:], "#14634e"), "downloads.md": guide}

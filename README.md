@@ -7,12 +7,12 @@
 
 **[Mac용 NoteHub 다운로드](https://github.com/cagojeiger/notehub/blob/desktop-updates/downloads.md)** · [웹에서 열기](https://note.project-jelly.io/) · [모든 릴리스](https://github.com/cagojeiger/notehub/releases)
 
-Mac 앱은 Apple Silicon과 macOS 13 이상에서 사용할 수 있는 베타입니다. 설치 후에는 앱이 업데이트를 자동으로 확인합니다.
+Mac 앱은 Apple Silicon과 macOS 13 이상에서 사용할 수 있는 베타입니다. 앱을 실행하면 터미널에서 `notehub auth login`, `notehub me`를 사용할 수 있습니다. CLI는 앱과 로그인 및 업데이트를 공유합니다.
 
 ## 문서와 도구
 
 - [마크다운 작성 가이드](docs/guides/document-authoring.md)
-- [서버 릴리스 노트와 독립 CLI 다운로드](https://github.com/cagojeiger/notehub/releases/latest)
+- [서버 릴리스 노트](https://github.com/cagojeiger/notehub/releases/latest)
 
 ## 서비스
 

@@ -12,6 +12,6 @@ Apple Silicon · macOS 13 이상
 
 ## 서버
 
-[서버 v0.4.58 릴리스 노트](https://github.com/cagojeiger/notehub/releases/tag/v0.4.58)
+[서버 v0.4.59 릴리스 노트](https://github.com/cagojeiger/notehub/releases/tag/v0.4.59)
 
 Mac 앱을 실행하면 터미널에서도 `notehub` 명령을 사용할 수 있습니다.

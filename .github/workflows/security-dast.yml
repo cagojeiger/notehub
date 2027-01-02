@@ -122,7 +122,6 @@ jobs:
       NOTEGATE_OIDC__CLIENT_ID: notegate-web
       NOTEGATE_PUBLIC_URL: http://127.0.0.1:9191
       NOTEGATE_BIND_ADDR: 0.0.0.0:9191
-      NOTEGATE_CLI_OAUTH_CLIENT_ID: notegate-cli-local
       NOTEGATE_S3__ENDPOINT: http://127.0.0.1:9000
       NOTEGATE_S3__PUBLIC_ENDPOINT: http://127.0.0.1:9000
       NOTEGATE_S3__REGION: us-east-1

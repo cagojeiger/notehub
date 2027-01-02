@@ -252,14 +252,6 @@ jobs:
           path: source/browser-e2e/browser-test-timings.json
           if-no-files-found: error
           retention-days: 7
-      - name: Retain authentication screenshots
-        if: always() && inputs.task == 'api' && hashFiles('source/frontend/web/test-results/browser-functional/oauth-*.png') != ''
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: authentication-api
-          path: source/frontend/web/test-results/browser-functional/oauth-*.png
-          if-no-files-found: ignore
-          retention-days: 7
       - name: Clean up project resources
         if: always() && steps.worker.outcome == 'success'
         run: bash .control/.github/scripts/ci_rust_run.sh make -C source ci-rust-cleanup

@@ -1,0 +1,194 @@
+name: "[desktop][core-request][macos] Test & Package"
+run-name: Core ${{ fromJSON(inputs.request).request.kind }} ${{ fromJSON(inputs.request).request.run_id }}.${{ fromJSON(inputs.request).request.attempt }} ${{ fromJSON(inputs.request).request.tested_sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      request:
+        description: Core가 검증한 데스크톱 빌드 요청
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: core-desktop-${{ fromJSON(inputs.request).request.event == 'pull_request' && format('pr-{0}', fromJSON(inputs.request).request.pr_number) || format('run-{0}', fromJSON(inputs.request).request.run_id) }}
+  cancel-in-progress: ${{ fromJSON(inputs.request).request.event == 'pull_request' }}
+
+jobs:
+  gate:
+    name: Validate core request
+    permissions:
+      contents: read
+      actions: read
+    if: github.repository_id == '1437742487' && github.ref == 'refs/heads/main' && (fromJSON(inputs.request).request.kind == 'desktop-ci' || fromJSON(inputs.request).request.kind == 'desktop-build')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    outputs:
+      tested_sha: ${{ steps.request.outputs.tested_sha }}
+      core_sha: ${{ steps.request.outputs.core_sha }}
+      source_event: ${{ steps.request.outputs.source_event }}
+
+    steps:
+      - name: Create scoped core metadata token
+        id: core-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        with:
+          client-id: ${{ vars.CORE_READ_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CORE_READ_APP_PRIVATE_KEY }}
+          owner: cagojeiger
+          repositories: notehub-core
+          skip-token-revoke: true
+          permission-contents: read
+          permission-actions: read
+          permission-pull-requests: read
+
+      - name: Checkout trusted private CI control
+        id: control
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: cagojeiger/notehub-core
+          ref: main
+          token: ${{ steps.core-token.outputs.token }}
+          path: .control
+          fetch-depth: 1
+          sparse-checkout: .github
+          persist-credentials: false
+
+      - name: Validate immutable core request
+        id: request
+        env:
+          KIND: ${{ fromJSON(inputs.request).request.kind }}
+          REQUEST_JSON: ${{ inputs.request }}
+          CORE_CONTROL_SHA: ${{ steps.control.outputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+          CORE_TOKEN: ${{ steps.core-token.outputs.token }}
+        run: python3 .control/.github/scripts/ci_bridge.py gate --kind "$KIND" >> "$GITHUB_OUTPUT"
+
+      - name: Revoke gate metadata token
+        if: ${{ always() && steps.core-token.outputs.token != '' }}
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        env:
+          CORE_TOKEN: ${{ steps.core-token.outputs.token }}
+          CORE_TOKEN_REVOKE_RECEIPT: ${{ runner.temp }}/notehub-core-metadata-revoked
+        run: bash .control/.github/scripts/checkout_core_revoke.sh
+
+      - name: Ensure core metadata token revoked
+        if: ${{ always() && steps.core-token.outputs.token != '' }}
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        env:
+          CORE_TOKEN: ${{ steps.core-token.outputs.token }}
+        run: |
+          if [ -f "$RUNNER_TEMP/notehub-core-metadata-revoked" ]; then
+            exit 0
+          fi
+          status=$(printf 'header = "Authorization: Bearer %s"\n' "$CORE_TOKEN" | \
+            curl --silent --show-error --connect-timeout 10 --max-time 30 --output /dev/null --write-out '%{http_code}' \
+              --request DELETE --header 'Accept: application/vnd.github+json' \
+              --header 'X-GitHub-Api-Version: 2022-11-28' --config - \
+              https://api.github.com/installation/token)
+          test "$status" = 204
+
+  desktop:
+    permissions:
+      contents: read
+      actions: read
+    needs: gate
+    name: Desktop macOS
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Create scoped core metadata token
+        id: core-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
+        with:
+          client-id: ${{ vars.CORE_READ_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CORE_READ_APP_PRIVATE_KEY }}
+          owner: cagojeiger
+          repositories: notehub-core
+          skip-token-revoke: true
+          permission-contents: read
+          permission-actions: read
+          permission-pull-requests: read
+
+      - name: Checkout trusted private CI control
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: cagojeiger/notehub-core
+          ref: ${{ needs.gate.outputs.core_sha }}
+          token: ${{ steps.core-token.outputs.token }}
+          path: .control
+          fetch-depth: 1
+          sparse-checkout: .github
+          persist-credentials: false
+
+      - name: Validate current public CI worker
+        id: worker
+        uses: ./.control/.github/actions/ci-worker-entry
+        with:
+          request: ${{ inputs.request }}
+          kind: ${{ fromJSON(inputs.request).request.kind }}
+          source-sha: ${{ needs.gate.outputs.tested_sha }}
+          core-token: ${{ steps.core-token.outputs.token }}
+          control-sha: ${{ needs.gate.outputs.core_sha }}
+
+      - name: Ensure core metadata token revoked
+        if: ${{ always() && steps.core-token.outputs.token != '' }}
+        shell: bash
+        working-directory: ${{ github.workspace }}
+        env:
+          CORE_TOKEN: ${{ steps.core-token.outputs.token }}
+        run: |
+          if [ -f "$RUNNER_TEMP/notehub-core-metadata-revoked" ]; then
+            exit 0
+          fi
+          status=$(printf 'header = "Authorization: Bearer %s"\n' "$CORE_TOKEN" | \
+            curl --silent --show-error --connect-timeout 10 --max-time 30 --output /dev/null --write-out '%{http_code}' \
+              --request DELETE --header 'Accept: application/vnd.github+json' \
+              --header 'X-GitHub-Api-Version: 2022-11-28' --config - \
+              https://api.github.com/installation/token)
+          test "$status" = 204
+
+      - name: Checkout exact core source
+        uses: ./.control/.github/actions/checkout-core
+        with:
+          client-id: ${{ vars.CORE_READ_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CORE_READ_APP_PRIVATE_KEY }}
+          sha: ${{ needs.gate.outputs.tested_sha }}
+          path: source
+
+      - name: 데스크톱 테스트 및 패키지 검증
+        working-directory: source
+        shell: private_run.sh {0}
+        run: |
+          test "$(uname -m)" = arm64
+          make desktop-check
+
+      - name: 릴리스용 DMG와 ZIP만 준비
+        if: needs.gate.outputs.source_event == 'workflow_run' || needs.gate.outputs.source_event == 'workflow_dispatch'
+        shell: private_run.sh {0}
+        run: |
+          version=$(cat source/apps/desktop/VERSION)
+          [[ "$version" =~ ^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$ ]]
+          mkdir packages
+          for ext in dmg zip; do
+            file="source/target/desktop/beta/NoteHub-$version.$ext"
+            test -f "$file"
+            test ! -L "$file"
+            cp "$file" packages/
+          done
+
+      - name: Core 서명 단계로 패키지 전달
+        if: needs.gate.outputs.source_event == 'workflow_run' || needs.gate.outputs.source_event == 'workflow_dispatch'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-unsigned-${{ needs.gate.outputs.tested_sha }}-${{ github.run_attempt }}
+          path: |
+            packages/*.dmg
+            packages/*.zip
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0

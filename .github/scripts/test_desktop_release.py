@@ -53,7 +53,7 @@ class CoreBuildTests(unittest.TestCase):
         sha = "a" * 40
         run = dict(path=".github/workflows/desktop-release.yml", event="workflow_run",
                    head_branch="main", head_repository={"id": 1253185495}, status="in_progress")
-        build = dict(name=f"Build desktop 0.1.3 {sha}", status="completed", conclusion="success")
+        build = dict(name=f"Sign desktop 0.1.3 {sha}", status="completed", conclusion="success")
         for source, changes in [(sha, {}), ("b" * 40, {}), (sha, dict(conclusion="failure")),
                                 (sha, dict(status="in_progress")), (sha, dict(name="other"))]:
             replies = [json.dumps(run), source, json.dumps({"jobs": [{**build, **changes}]}), ""]

@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: 'Core의 데스크톱 빌드 실행 ID'
+        description: 'Core의 데스크톱 서명 실행 ID'
         required: true
         type: string
       version:
@@ -22,7 +22,7 @@ permissions:
 jobs:
   publish:
     if: github.repository_id == '1437742487' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     environment: core-read
     timeout-minutes: 10
     env:
@@ -32,7 +32,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Core 빌드 및 태그 읽기 권한 발급
+      - name: Core 서명 파일 및 태그 읽기 권한 발급
         id: core
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3
         with:
@@ -42,7 +42,7 @@ jobs:
           repositories: notehub-core
           permission-contents: read
           permission-actions: read
-      - name: 완료된 main 빌드와 데스크톱 태그 대조
+      - name: 완료된 main 서명과 데스크톱 태그 대조
         env:
           GH_TOKEN: ${{ steps.core.outputs.token }}
         run: python3 -B .github/scripts/desktop_release.py download

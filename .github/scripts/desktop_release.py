@@ -34,11 +34,11 @@ def download(run_id, version, folder):
             or run["status"] != "in_progress"):
         raise ValueError("Unexpected Core release run")
     source = gh("api", f"repos/{core}/git/ref/tags/desktop-v{version}", "--jq", ".object.sha")
-    # Core는 게시 결과를 기다린다. 서명과 업로드까지 끝난 빌드 작업만 확인한다.
+    # Core는 게시 결과를 기다린다. 서명과 업로드까지 끝난 작업만 확인한다.
     jobs = json.loads(gh("api", f"{path}/jobs?filter=latest"))["jobs"]
-    builds = [job for job in jobs if job["name"] == f"Build desktop {version} {source}"]
+    builds = [job for job in jobs if job["name"] == f"Sign desktop {version} {source}"]
     if len(builds) != 1 or builds[0]["status"] != "completed" or builds[0]["conclusion"] != "success":
-        raise ValueError("Missing successful tagged Core build")
+        raise ValueError("Missing successful Core signing job")
     gh("run", "download", run_id, "-R", core, "-n", f"desktop-beta-{version}", "-D", str(folder))
 
 
